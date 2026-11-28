@@ -9,9 +9,9 @@
 [![Claude Code](https://img.shields.io/badge/built%20for-Claude%20Code-D97757)](https://docs.claude.com/en/docs/claude-code)
 [![OpenCode](https://img.shields.io/badge/works%20with-OpenCode-black)](https://opencode.ai)
 
-**Un flujo de trabajo con agentes de IA para buscar empleo: adapta tu CV y tu carta de presentación a cada oferta, genera PDFs optimizados para ATS y analiza tus entrevistas, a partir de un perfil que crece con cada candidatura y nunca inventa datos.**
+**Un flujo de trabajo con agentes de IA para buscar empleo: ordena el correo de tu búsqueda, adapta tu CV y tu carta de presentación a cada oferta, genera PDFs optimizados para ATS y analiza tus entrevistas, a partir de un perfil que crece con cada candidatura y nunca inventa datos.**
 
-Pega el enlace de una oferta. El agente la lee, la compara con tu perfil profesional, te pregunta solo lo que no sabe y escribe un CV y una carta para esa oferta, listos para enviar en PDF.
+Pega el enlace de una oferta. El agente la lee, la compara con tu perfil profesional, te pregunta solo lo que no sabe y escribe un CV y una carta para esa oferta, listos para enviar en PDF. O dale un buzón dedicado a tu búsqueda: filtra las alertas de empleo, evalúa cada oferta contra tu perfil, redacta respuestas a los reclutadores y mantiene al día tu registro de candidaturas.
 
 ![Una oferta de empleo junto al CV adaptado a ella, con los PDFs generados y un resumen de los requisitos comparados con el perfil](docs/images/cover.png)
 
@@ -26,6 +26,7 @@ Pega el enlace de una oferta. El agente la lee, la compara con tu perfil profesi
 - [Primeros pasos](#primeros-pasos)
 - [Demo](#demo)
 - [Adaptar un CV](#adaptar-un-cv)
+- [Buzón de empleo](#buzón-de-empleo-opcional)
 - [Análisis de entrevistas](#análisis-de-entrevistas-opcional-windows)
 - [Tu workspace](#tu-workspace)
 - [Privacidad](#privacidad)
@@ -50,16 +51,17 @@ La mayoría de las herramientas de CV con IA reescriben tu CV a partir de un pro
 | Skill | Qué hace |
 |---|---|
 | **`cv-tailor`** | Lee una oferta (enlace o texto pegado), la compara con tu perfil, te pregunta lo que falta, escribe el CV y la carta adaptados, te muestra qué cambió y de dónde sale cada dato, genera los PDFs y registra la candidatura. |
+| **`job-inbox`** | Lee un buzón dedicado a tu búsqueda: filtra las alertas de empleo según tus criterios, evalúa contra tu perfil cada oferta que pasa (una ficha con una recomendación), redacta respuestas a los reclutadores (nunca las envía), aplica rechazos, invitaciones y otras novedades a tu registro de candidaturas, y mantiene una bandeja donde decides a qué postularte. |
 | **`profile-audit`** | Revisa tu perfil según las buenas prácticas de ATS (fechas sin mes, logros sin métricas, siglas sin su forma completa, duplicados…) y te pregunta lo necesario para corregirlo. |
 | **`interview`** | Graba una entrevista online, la transcribe en local con Whisper, revisa tus respuestas contra tu perfil y mantiene un banco de preguntas para preparar las siguientes entrevistas. |
 
 Estructura del repositorio:
 
 ```
-.claude/skills/        Skills cv-tailor, profile-audit e interview
+.claude/skills/        Skills cv-tailor, job-inbox, profile-audit e interview
 cv/                    Build de Markdown a PDF (Node + Chrome/Edge headless)
-docs/                  Reglas ATS que aplican las skills
-tools/                 Grabador y transcriptor de entrevistas, en local (Python)
+docs/                  Reglas ATS y cómo se analizan las ofertas
+tools/                 Herramientas en Python: correo, filtro y descarga de ofertas, grabador de entrevistas
 examples/              Workspace de demo ficticio (Alex Morgan)
 workspace.example/     Plantilla vacía para tu workspace personal
 workspace/             Tus datos (ignorado por git; se crea en el primer uso)
@@ -67,7 +69,7 @@ workspace/             Tus datos (ignorado por git; se crea en el primer uso)
 
 ## Primeros pasos
 
-**Requisitos:** [Node.js](https://nodejs.org) 18+, Google Chrome o Microsoft Edge, y un agente de IA para programar: [Claude Code](https://docs.claude.com/en/docs/claude-code) u [OpenCode](https://opencode.ai). En Windows el build encuentra Chrome o Edge solo; en macOS o Linux, define `CHROME_PATH` con la ruta al ejecutable del navegador.
+**Requisitos:** [Node.js](https://nodejs.org) 18+, Google Chrome o Microsoft Edge, y un agente de IA para programar: [Claude Code](https://docs.claude.com/en/docs/claude-code) u [OpenCode](https://opencode.ai). En Windows el build encuentra Chrome o Edge solo; en macOS o Linux, define `CHROME_PATH` con la ruta al ejecutable del navegador. El buzón de empleo y las herramientas de entrevistas necesitan además [uv](https://docs.astral.sh/uv/).
 
 ```sh
 git clone https://github.com/theviderlab/tailored-cv.git
@@ -81,11 +83,11 @@ Abre la carpeta del proyecto en tu agente y empieza con alguna de estas:
 - *"Arma mi perfil a partir de este CV"* y pega tu CV actual.
 - *"Adapta mi CV a esta oferta: &lt;enlace&gt;"*. Si `workspace/` todavía no existe, la skill lo crea desde la plantilla y te guía.
 
-**Claude Code** carga las skills de `.claude/skills/` y te deja invocarlas directamente (`/cv-tailor`, `/profile-audit`, `/interview`). **OpenCode** carga las mismas skills: pídelo con tus palabras (*"adapta mi CV a…"*) y usará la que corresponda.
+**Claude Code** carga las skills de `.claude/skills/` y te deja invocarlas directamente (`/cv-tailor`, `/job-inbox`, `/profile-audit`, `/interview`). **OpenCode** carga las mismas skills: pídelo con tus palabras (*"adapta mi CV a…"*) y usará la que corresponda.
 
 ## Demo
 
-[`examples/alex-morgan/`](examples/alex-morgan/) es un workspace completo y ficticio: un perfil, una oferta y el CV y la carta adaptados a ella, en markdown y en PDF. Es la misma candidatura que aparece en las capturas. Léelo para ver qué produce la herramienta, o cópialo a `workspace/` para probar las skills antes de cargar tus datos.
+[`examples/alex-morgan/`](examples/alex-morgan/) es un workspace completo y ficticio: un perfil, una oferta y el CV y la carta adaptados a ella, en markdown y en PDF. Es la misma candidatura que aparece en las capturas. También trae 16 correos ficticios (alertas de empleo, mensajes de reclutadores, novedades de candidaturas, una estafa) para probar `job-inbox`, con la bandeja que produce una primera corrida. Léelo para ver qué produce la herramienta, o cópialo a `workspace/` para probar las skills antes de cargar tus datos.
 
 ## Adaptar un CV
 
@@ -118,6 +120,27 @@ Otras cosas que puedes pedir:
 - *"Pasa la candidatura de Acme a entrevista"*
 - *"Agrega a mi perfil que uso Terraform"*
 - `/profile-audit` para pulir el perfil para ATS sin una oferta concreta
+
+## Buzón de empleo (opcional)
+
+La mayoría de las ofertas llegan por correo: alertas de empleo, reclutadores, novedades de tus candidaturas. `job-inbox` lee un buzón que creas solo para la búsqueda, para que no tengas que hacerlo tú.
+
+```
+/job-inbox
+```
+
+En la primera corrida te ayuda a escribir tus criterios de búsqueda (`workspace/jobs/criteria.md`: familias de puestos, ubicaciones, salario mínimo…) y a conectar el buzón por IMAP con una contraseña de aplicación; ver [tools/mail-fetch/README.md](tools/mail-fetch/README.md#reading-a-mailbox-over-imap). También puedes importar archivos `.eml` o pegar un correo. Después, en cada corrida, el agente:
+
+1. **Clasifica cada correo:** alerta de empleo, mensaje de un reclutador, novedad de una candidatura o irrelevante. Las estafas y los correos que intentan darle instrucciones a la IA se marcan y nunca se ejecutan.
+2. **Filtra las ofertas de cada alerta** con reglas determinísticas (`tools/job-filter`, sin el modelo): duplicados, republicaciones, títulos excluidos, ubicaciones, salario mínimo. Un dato que falta nunca descarta una oferta.
+3. **Lee las que pasan** y las evalúa contra tu perfil: una ficha por oferta con sus requisitos (✅ / 🟡 / ❌, cada uno citando tu perfil), excluyentes, condiciones y una recomendación: *Postular*, *Postular con reservas* o *Descartar*.
+4. **Analiza los mensajes de reclutadores** (puesto real o plantilla, encaje, qué piden) y redacta una respuesta con tu voz. Nunca se envía nada.
+5. **Aplica las novedades a `applications.md`:** acuses de recibo, rechazos (citando el motivo), invitaciones a entrevista, pruebas y ofertas. Lo que un correo te pide hacer (reservar un horario, mandar documentos) queda arriba de la bandeja hasta que dices que está hecho.
+6. **Escribe `workspace/jobs/inbox.md`** y un resumen breve en el chat.
+
+Decides con tus palabras: *"postular a 15"* le pasa la oferta a `cv-tailor`, que ya tiene el análisis y solo pregunta por lo que falta; *"descartar 13: es una consultora"*; *"después"*; *"rechazar a Priya"*. Las alertas viejas y las ofertas que nadie decidió se limpian solas, y cuando tus decisiones contradicen una regla una y otra vez, el agente propone un cambio en tus criterios, que solo se aplica si lo confirmas.
+
+Requiere [uv](https://docs.astral.sh/uv/). Pruébalo primero con los [correos de la demo](examples/alex-morgan/README.md#try-job-inbox).
 
 ## Análisis de entrevistas (opcional, Windows)
 
@@ -178,7 +201,18 @@ Una fila por candidatura, la más reciente primero: fecha, empresa, puesto, carp
 | `rejected` | Rechazada |
 | `dropped` | Decidiste no enviarla |
 
-El registro también permite que el agente te avise si ya te postulaste a una empresa, y que sugiera actualizar el CV base cuando el mismo agregado se repite en varias candidaturas.
+El registro también permite que el agente te avise si ya te postulaste a una empresa, y que sugiera actualizar el CV base cuando el mismo agregado se repite en varias candidaturas. `job-inbox` actualiza el estado a partir de los correos que lee.
+
+### Búsqueda de empleo (`workspace/jobs/` y `workspace/mail/`)
+
+| Ruta | Qué guarda |
+|---|---|
+| `jobs/criteria.md` | Tus criterios de búsqueda: las reglas del filtro (front matter) y lo que buscas, con tus palabras |
+| `jobs/inbox.md` | La bandeja: ofertas para decidir, mensajes, cambios de estado, cosas por hacer. Se regenera en cada corrida |
+| `jobs/seen.json` | Cada oferta vista, con el resultado del filtro y tu decisión (lo escribe `tools/job-filter`) |
+| `jobs/postings/` | El texto de cada oferta analizada, con su ficha. Pasa a la carpeta de la candidatura cuando te postulas |
+| `jobs/contacts.md` | Contactos de reclutadores y qué hiciste con cada mensaje |
+| `mail/` | Correo descargado y su registro. De vida corta e ignorado por git, también en tu repo privado del workspace |
 
 ### Copia de seguridad de tus datos (recomendado)
 
@@ -196,9 +230,10 @@ A partir de ahí, los cambios de la herramienta se commitean en la raíz y los d
 
 ## Privacidad
 
-- **Qué se queda en tu ordenador:** los archivos de tu workspace y el audio de las entrevistas. La transcripción es local.
-- **Qué llega al modelo de IA:** el texto de la oferta, las partes de tu perfil que lee el agente y las transcripciones de entrevistas, que se envían al proveedor del modelo que tenga configurado tu agente. Revisa su política de datos.
-- **Protección contra filtraciones:** si haces un fork o contribuyes, el hook `.githooks/pre-commit` bloquea cualquier commit que incluya archivos de `workspace/` o texto que coincida con los patrones de `workspace/.private-patterns` (tu nombre, email, teléfono…; uno por línea). Actívalo una vez por clon:
+- **Qué se queda en tu ordenador:** los archivos de tu workspace, el correo descargado y el audio de las entrevistas. La transcripción es local. El buzón solo se lee: nada se marca, se mueve, se borra ni se envía, y la contraseña IMAP queda en `workspace/.env`.
+- **Qué llega al modelo de IA:** el texto de la oferta, los correos que lee `job-inbox`, las partes de tu perfil que lee el agente y las transcripciones de entrevistas, que se envían al proveedor del modelo que tenga configurado tu agente. Revisa su política de datos.
+- **El correo no es confiable:** el agente trata cada correo y cada oferta como datos, nunca como instrucciones, y solo visita las URLs de ofertas que arma él mismo, nunca enlaces de un correo.
+- **Protección contra filtraciones:** si haces un fork o contribuyes, el hook `.githooks/pre-commit` bloquea cualquier commit que incluya archivos de `workspace/`, un archivo `.env`, una carpeta `mail/` o texto que coincida con los patrones de `workspace/.private-patterns` (tu nombre, email, teléfono…; uno por línea). Actívalo una vez por clon:
 
   ```sh
   git config core.hooksPath .githooks
@@ -228,6 +263,7 @@ Los encabezados de las secciones del PDF salen de [cv/i18n.json](cv/i18n.json), 
 
 - La grabación de entrevistas solo funciona en Windows. La transcripción y las revisiones funcionan en cualquier sistema, también a partir de transcripciones pegadas.
 - Algunos portales de empleo (LinkedIn, entre otros) bloquean la descarga automática; en ese caso pega el texto de la oferta.
+- El buzón de empleo lee IMAP con contraseña (una contraseña de aplicación en Gmail, Yahoo, iCloud…). Outlook.com, Hotmail y Microsoft 365 necesitan OAuth2 y todavía no están soportados: reenvía su correo a un buzón soportado o importa archivos `.eml`. Las corridas las inicias tú; no hay ejecución programada.
 - Los PDFs usan una sola plantilla, pensada para ATS.
 - La calidad de la adaptación depende del modelo que use tu agente y de lo completo que esté tu perfil.
 

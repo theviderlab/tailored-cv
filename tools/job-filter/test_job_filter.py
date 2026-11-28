@@ -973,6 +973,27 @@ class Retention(Workspace):
         jf.release_later(self.seen)
         self.assertEqual([e["company"] for e in jf.prune(self.seen, self.ws, "2026-12-15")["expired"]], ["Later"])
 
+    def test_postings_applied_outside_cv_tailor_release_their_alert(self):
+        # the alert came first; the user applied with Easy Apply later, so the row has no folder
+        alert = self.mail("2026-11-01", "aaaaaaaaaaaa")
+        self.record("aaaaaaaaaaaa", "2026-11-01",
+                    posting(job_id="7600001", url=None, company="Easy Applied", title="Python Engineer"),
+                    posting(job_id="7600002", url=None, company="Applied After Card"))
+        self.analyse("linkedin-7600002", "2026-11-01", stage="analysed", recommendation="apply")
+        rows = [{"date": "2026-11-02", "company": c, "title": t, "folder": None,
+                 "url": f"https://www.linkedin.com/jobs/view/{i}/", "source": "linkedin", "job_id": i,
+                 "status": "sent", "notes": None}
+                for i, c, t in (("7600001", "Easy Applied", "Python Engineer"),
+                                ("7600002", "Applied After Card", "Senior Backend Engineer"))]
+        without_rows = jf.prune(self.seen, self.ws, "2026-12-15", dry_run=True)
+        self.assertEqual([a["mail"] for a in without_rows["alerts_waiting"]], ["aaaaaaaaaaaa"])
+        self.assertEqual([e["company"] for e in without_rows["expired"]], ["Applied After Card"])
+        done = jf.prune(self.seen, self.ws, "2026-12-15", applications=rows)
+        self.assertEqual([m["mail"] for m in done["mails_deleted"]], ["aaaaaaaaaaaa"])
+        self.assertEqual(done["expired"] + done["postings_deleted"], [])
+        self.assertEqual(self.entry("linkedin-7600002")["stage"], "analysed")
+        self.assertTrue((self.ws / "jobs" / "postings" / "linkedin-7600002.md").exists())
+
     def test_missing_and_unreferenced_files(self):
         self.record("m1", "2026-11-01", posting(job_id="7300001", url=None, company="Lost Card"),
                     posting(job_id="7300002", url=None, company="Applied"))

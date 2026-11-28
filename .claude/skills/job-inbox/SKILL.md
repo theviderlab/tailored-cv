@@ -592,7 +592,7 @@ At the start of every full run, right after `--release-later`:
 3. If you recorded any `closed=true`, run `job-filter --prune` again: those postings expire now and their saved posting is deleted.
 4. Keep both outputs for the summary.
 
-`missing_files` and `unreferenced_postings` should not happen: when they do, name them in the summary in one line (a posting in `requeued` goes back to **To analyse** and is analysed again like any other). Never delete or edit files to make them go away.
+`missing_files` and `unreferenced_postings` should not happen: when they do, name them in the summary in one line (only the `unreferenced_postings` still unreferenced at the end of the run: a posting's text saved before its alert was processed is used, and recorded, in stage 2) (a posting in `requeued` goes back to **To analyse** and is analysed again like any other). Never delete or edit files to make them go away.
 
 ## Log
 

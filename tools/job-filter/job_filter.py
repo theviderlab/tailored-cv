@@ -1020,18 +1020,21 @@ def _done_with_mail(entry):
     return (entry.get("filter") or {}).get("decision") in ("reject", "duplicate")
 
 
-def prune(seen, workspace, today, dry_run=False):
+def prune(seen, workspace, today, dry_run=False, applications=()):
     """Retention (spec §5.1.1, decision 18): expire postings, delete the saved postings, alerts and
     extracted files nobody needs any more, and fix seen.json where it points to a missing file.
 
     Changes `seen` in place (unless dry_run) and deletes files (unless dry_run). Returns what it did,
     plus `to_check`: analysed postings to apply to, undecided, old enough to ask posting-fetch --check
     whether they closed; record the answer with --set <key> closed=true|false and run --prune again.
+    A posting with a row in `applications` (applied outside cv-tailor, such as Easy Apply) counts as
+    decided: it never expires and no longer holds its alert back.
     """
     ws = Path(workspace)
     if dry_run:
         seen = json.loads(json.dumps(seen))
     postings = seen["postings"]
+    applied = {k for k, e in postings.items() if any(same_posting(e, row) for row in applications)}
     out = {"date": today, "dry_run": dry_run, **{name: [] for name in PRUNE_LISTS}}
 
     def delete(path):
@@ -1055,7 +1058,7 @@ def prune(seen, workspace, today, dry_run=False):
     def expire(key, why):
         for k in same_job(key, postings):
             e = postings[k]
-            if e.get("stage") != "expired" and not e.get("user_decision"):
+            if e.get("stage") != "expired" and not e.get("user_decision") and k not in applied:
                 e.update(stage="expired", stage_date=today, expired_reason=why)
                 out["expired"].append(_brief(k, e, why=why))
 
@@ -1065,8 +1068,8 @@ def prune(seen, workspace, today, dry_run=False):
                                            stage=e.get("stage")))
 
     for key, e in list(postings.items()):
-        if e.get("user_decision") or e.get("same_as") in postings or e.get("stage") not in ("pending_text",
-                                                                                            "analysed"):
+        if e.get("user_decision") or key in applied or e.get("same_as") in postings \
+                or e.get("stage") not in ("pending_text", "analysed"):
             continue
         start = e.get("stage_date") or e.get("first_seen")
         age = _age(start, today)
@@ -1136,7 +1139,7 @@ def prune(seen, workspace, today, dry_run=False):
         if fm.get("type") != "alert" or fm.get("status") != "processed":
             continue
         keys = by_mail.get(mail_id, [])
-        blocking = [k for k in keys if not _done_with_mail(postings[k])]
+        blocking = [k for k in keys if k not in applied and not _done_with_mail(postings[k])]
         if blocking:
             out["alerts_waiting"].append({"mail": mail_id, "file": path.name, "blocked_by": [
                 _brief(k, postings[k], stage=postings[k].get("stage")) for k in blocking]})
@@ -1312,7 +1315,8 @@ def main(argv=None):
                              ensure_ascii=False, indent=2))
             return 0
         if args.prune:
-            done = prune(seen, args.workspace, args.date, dry_run=args.dry_run)
+            done = prune(seen, args.workspace, args.date, dry_run=args.dry_run,
+                         applications=read_applications(applications_path))
             if not args.dry_run:
                 save_seen(seen_path, seen)
             print(json.dumps(done, ensure_ascii=False, indent=2))
